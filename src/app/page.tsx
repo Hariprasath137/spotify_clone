@@ -1,103 +1,121 @@
+"use client";
+
+import { Track } from "@/types/type";
+import { useState, useEffect } from "react";
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [q, setQ] = useState("");
+  const [debounced, setDebounced] = useState("");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(q), 600);
+    return () => clearTimeout(handler);
+  }, [q]);
+
+  const fetchTracks = async () => {
+    if (!debounced.trim()) return { tracks: [] };
+    const res = await fetch(`/api/search?q=${encodeURIComponent(debounced)}`);
+    await new Promise((r) => setTimeout(r, 1500)); // 1.5s delay
+    if (!res.ok) throw new Error("Failed to fetch songs");
+    return res.json();
+  };
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ["tracks", debounced],
+    queryFn: fetchTracks,
+    enabled: !!debounced.trim(),
+  });
+
+  const tracks: Track[] = data?.tracks || [];
+
+  return (
+    <main className="min-h-screen bg-yellow-500 text-white flex flex-col">
+      <header className="py-10 text-center bg-purple-400 shadow-lg">
+        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
+          Music World
+        </h1>
+        <p className="mt-2 text-indigo-100 text-sm sm:text-base">
+          Discover your favorite tracks instantly
+        </p>
+      </header>
+
+      <section className="max-w-5xl mx-auto px-6 py-10 flex-1 w-full">
+        <div className="text-center mb-6">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-indigo-200 mb-4">
+            Search Song
+          </h2>
+
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Type song name..."
+            className="w-72 sm:w-96 px-4 py-2 rounded-full text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-center"
+          />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+
+        {isLoading && (
+          <p className="text-center text-indigo-300 mt-4 animate-pulse">
+            Loading songs...
+          </p>
+        )}
+        {isError && (
+          <p className="text-center text-red-300 mt-4">
+            Error: {(error as Error).message}
+          </p>
+        )}
+
+        <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mt-8">
+          {tracks.map((t) => (
+            <Link key={t.id} href={`/song/${t.id}`}>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 shadow-lg hover:scale-[1.02] hover:shadow-indigo-500/20 transition-all cursor-pointer">
+                <Image
+                  src={t.album.images[0]?.url}
+                  alt={t.name}
+                  width={400}
+                  height={400}
+                  className="rounded-xl w-full object-cover"
+                />
+                <div className="mt-4">
+                  <h3 className="font-semibold text-lg truncate">{t.name}</h3>
+                  <p className="text-sm text-gray-300 truncate">
+                    {t.artists.map((a) => a.name).join(", ")}
+                  </p>
+                </div>
+
+                {t.preview_url ? (
+                  <audio
+                    controls
+                    src={t.preview_url}
+                    className="w-full mt-3 rounded-lg bg-gray-800"
+                  />
+                ) : (
+                  <p className="text-xs text-gray-400 mt-3">
+                    No preview available
+                  </p>
+                )}
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {!isLoading && tracks.length === 0 && debounced.trim() && (
+          <p className="text-center text-gray-400 mt-10">No songs found 🎧</p>
+        )}
+
+        {!isLoading && !debounced.trim() && (
+          <p className="text-center text-gray-400 mt-10">
+            Start typing to explore millions of songs 🎶
+          </p>
+        )}
+      </section>
+
+      <footer className="text-center py-6 text-gray-700 text-sm border-t border-gray-800">
+        Built with ❤️ using Next.js & Spotify API
       </footer>
-    </div>
+    </main>
   );
 }
