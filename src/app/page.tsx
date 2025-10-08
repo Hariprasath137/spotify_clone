@@ -1,121 +1,102 @@
 "use client";
 
+import Sidebar from "@/components/Sidebar";
+import PlayerBar from "@/components/PlayerBar";
+import Section from "@/components/Section";
 import { Track } from "@/types/type";
-import { useState, useEffect } from "react";
-import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 
 export default function Home() {
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
 
+  // Debounce search input
   useEffect(() => {
     const handler = setTimeout(() => setDebounced(q), 600);
     return () => clearTimeout(handler);
   }, [q]);
 
-  const fetchTracks = async () => {
-    if (!debounced.trim()) return { tracks: [] };
-    const res = await fetch(`/api/search?q=${encodeURIComponent(debounced)}`);
-    await new Promise((r) => setTimeout(r, 1500)); // 1.5s delay
-    if (!res.ok) throw new Error("Failed to fetch songs");
-    return res.json();
-  };
-
-  const { data, isLoading, isError, error } = useQuery({
+  // Search query
+  const { data: searchData, isLoading: isSearching } = useQuery({
     queryKey: ["tracks", debounced],
-    queryFn: fetchTracks,
+    queryFn: async () => {
+      if (!debounced.trim()) return { tracks: [] };
+      const res = await fetch(`/api/search?q=${encodeURIComponent(debounced)}`);
+      if (!res.ok) throw new Error("Failed to fetch songs");
+      return res.json();
+    },
     enabled: !!debounced.trim(),
   });
 
-  const tracks: Track[] = data?.tracks || [];
+  const searchTracks: Track[] = searchData?.tracks || [];
+
+  const { data: defaultData, isLoading: isDefaultLoading } = useQuery({
+    queryKey: ["default-tracks"],
+    queryFn: async () => {
+      // You can make multiple API calls here or a single one
+      const newArrivalsRes = await fetch("/api/search?q=new");
+      const recommendedRes = await fetch("/api/search?q=pop");
+      const recentRes = await fetch("/api/search?q=rock");
+
+      const [newArrivals, recommended, recent] = await Promise.all([
+        newArrivalsRes.json(),
+        recommendedRes.json(),
+        recentRes.json(),
+      ]);
+
+      return {
+        newArrivals: newArrivals.tracks || [],
+        recommended: recommended.tracks || [],
+        recent: recent.tracks || [],
+      };
+    },
+  });
 
   return (
-    <main className="min-h-screen bg-yellow-500 text-white flex flex-col">
-      <header className="py-10 text-center bg-purple-400 shadow-lg">
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
-          Music World
-        </h1>
-        <p className="mt-2 text-indigo-100 text-sm sm:text-base">
-          Discover your favorite tracks instantly
-        </p>
-      </header>
+    <main className="flex bg-neutral-950 text-white min-h-screen">
+      <Sidebar />
 
-      <section className="max-w-5xl mx-auto px-6 py-10 flex-1 w-full">
-        <div className="text-center mb-6">
-          <h2 className="text-2xl sm:text-3xl font-semibold text-indigo-200 mb-4">
-            Search Song
-          </h2>
-
-          <input
+      <div className="flex-1 ml-60 p-8 pb-20">
+        <div className="mb-8 flex justify-between items-center">
+          <h1 className="text-3xl font-bold">Home</h1>
+          <Input
             type="text"
+            placeholder="Search..."
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Type song name..."
-            className="w-72 sm:w-96 px-4 py-2 rounded-full text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-center"
+            className="bg-neutral-800 text-white w-64"
           />
         </div>
 
-        {isLoading && (
-          <p className="text-center text-indigo-300 mt-4 animate-pulse">
-            Loading songs...
-          </p>
+        {debounced ? (
+          // Show search results
+          isSearching ? (
+            <p className="text-gray-400">Loading songs...</p>
+          ) : searchTracks.length > 0 ? (
+            <Section title="Search Results" tracks={searchTracks} />
+          ) : (
+            <p className="text-gray-400">No results found.</p>
+          )
+        ) : isDefaultLoading ? (
+          <p className="text-gray-400">Loading sections...</p>
+        ) : (
+          <>
+            <Section
+              title="My New Arrivals"
+              tracks={defaultData?.newArrivals}
+            />
+            <Section
+              title="Recommended for You"
+              tracks={defaultData?.recommended}
+            />
+            <Section title="Recently Played" tracks={defaultData?.recent} />
+          </>
         )}
-        {isError && (
-          <p className="text-center text-red-300 mt-4">
-            Error: {(error as Error).message}
-          </p>
-        )}
+      </div>
 
-        <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mt-8">
-          {tracks.map((t) => (
-            <Link key={t.id} href={`/song/${t.id}`}>
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 shadow-lg hover:scale-[1.02] hover:shadow-indigo-500/20 transition-all cursor-pointer">
-                <Image
-                  src={t.album.images[0]?.url}
-                  alt={t.name}
-                  width={400}
-                  height={400}
-                  className="rounded-xl w-full object-cover"
-                />
-                <div className="mt-4">
-                  <h3 className="font-semibold text-lg truncate">{t.name}</h3>
-                  <p className="text-sm text-gray-300 truncate">
-                    {t.artists.map((a) => a.name).join(", ")}
-                  </p>
-                </div>
-
-                {t.preview_url ? (
-                  <audio
-                    controls
-                    src={t.preview_url}
-                    className="w-full mt-3 rounded-lg bg-gray-800"
-                  />
-                ) : (
-                  <p className="text-xs text-gray-400 mt-3">
-                    No preview available
-                  </p>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {!isLoading && tracks.length === 0 && debounced.trim() && (
-          <p className="text-center text-gray-400 mt-10">No songs found 🎧</p>
-        )}
-
-        {!isLoading && !debounced.trim() && (
-          <p className="text-center text-gray-400 mt-10">
-            Start typing to explore millions of songs 🎶
-          </p>
-        )}
-      </section>
-
-      <footer className="text-center py-6 text-gray-700 text-sm border-t border-gray-800">
-        Built with ❤️ using Next.js & Spotify API
-      </footer>
+      <PlayerBar />
     </main>
   );
 }
