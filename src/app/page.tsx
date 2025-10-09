@@ -1,7 +1,6 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
-import PlayerBar from "@/components/PlayerBar";
 import Section from "@/components/Section";
 import { Track } from "@/types/type";
 import { useQuery } from "@tanstack/react-query";
@@ -56,11 +55,19 @@ export default function Home() {
 
   return (
     <main className="flex bg-neutral-950 text-white min-h-screen">
-      <Sidebar />
+      {/* <Sidebar /> */}
 
-      <div className="flex-1 ml-60 p-8 pb-20">
-        <div className="mb-8 flex justify-between items-center">
-          <h1 className="text-3xl font-bold">Home</h1>
+      <div className="flex-1 ml-60 p-8 pb-20 overflow-y-auto no-scrollbar">
+        <div className="mb-8 flex justify-between items-center sticky top-0 z-10 bg-neutral-950 pb-4">
+          <div className="flex items-center gap-3">
+            <button className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-800 hover:bg-neutral-700 transition">
+              <span className="text-lg font-bold text-white">‹</span>
+            </button>
+            <button className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-800 hover:bg-neutral-700 transition">
+              <span className="text-lg font-bold text-white">›</span>
+            </button>
+          </div>
+
           <Input
             type="text"
             placeholder="Search..."
@@ -71,7 +78,6 @@ export default function Home() {
         </div>
 
         {debounced ? (
-          // Show search results
           isSearching ? (
             <p className="text-gray-400">Loading songs...</p>
           ) : searchTracks.length > 0 ? (
@@ -96,7 +102,7 @@ export default function Home() {
         )}
       </div>
 
-      <PlayerBar />
+      {/* <PlayerBar /> */}
     </main>
   );
 }

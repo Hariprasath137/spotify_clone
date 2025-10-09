@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Track } from "@/types/type";
+import type { Track } from "@/types/type";
 
 type Props = {
   title: string;
@@ -12,15 +12,15 @@ export default function Section({ title, tracks }: Props) {
     <div className="mb-10">
       <h2 className="text-2xl font-semibold text-white mb-4">{title}</h2>
 
-      <div className="flex gap-6 overflow-x-auto">
+      <div className="flex gap-6 ">
         {tracks.map((t) => (
           <Link
             key={t.id}
             href={`/song/${t.id}`}
-            className="min-w-[180px] max-w-[180px]  rounded-xl p-1 transition cursor-pointer flex-shrink-0"
+            className="min-w-[180px] max-w-[180px] rounded-xl p-1 transition cursor-pointer flex-shrink-0"
           >
             <Image
-              src={t.album.images[0]?.url}
+              src={t.album.images[0]?.url || "/placeholder.svg"}
               alt={t.name}
               width={180}
               height={180}

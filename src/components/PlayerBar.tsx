@@ -1,11 +1,11 @@
 "use client";
 
 import { Play, SkipBack, SkipForward } from "lucide-react";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 
 export default function PlayerBar() {
   return (
-    <div className="fixed bottom-0 left-60 right-0 bg-neutral-900 text-white px-6 py-3 flex items-center justify-between border-t border-neutral-800">
+    <div className="fixed bottom-0 left-0 md:left-60 right-0 z-30 bg-neutral-900 text-white px-6 py-3 flex items-center justify-between border-t border-neutral-800">
       <div>
         <h4 className="text-sm font-semibold">Angel</h4>
         <p className="text-xs text-gray-400">The XX</p>

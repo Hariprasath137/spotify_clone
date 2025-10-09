@@ -1,6 +1,8 @@
 "use client";
 
-import { Track } from "@/types/type";
+import Sidebar from "@/components/Sidebar";
+import { Track } from "@/types/type"; // make sure this points to your Sidebar component
+
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -74,35 +76,41 @@ export default function SongPage() {
     return <p className="text-white text-center mt-10">Track not found</p>;
 
   return (
-    <main className="min-h-screen bg-yellow-500 text-white flex flex-col items-center py-10">
-      <h1 className="text-4xl font-bold mb-4">{track.name}</h1>
-      <p className="text-lg text-gray-200 mb-4">
-        Artists: {track.artists.map((a) => a.name).join(", ")}
-      </p>
+    <div className="flex min-h-screen bg-black text-white">
+      {/* Sidebar */}
+      {/* <Sidebar /> */}
 
-      <Image
-        src={track.album.images[0]?.url}
-        alt={track.name}
-        width={400}
-        height={400}
-        className="rounded-xl mb-6"
-      />
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col items-center py-10">
+        <h1 className="text-4xl font-bold mb-4">{track.name}</h1>
+        <p className="text-lg text-gray-200 mb-4">
+          Artists: {track.artists.map((a) => a.name).join(", ")}
+        </p>
 
-      {!videoId ? (
-        <button
-          onClick={searchYoutube}
-          className="px-6 py-2 rounded-full bg-indigo-500 hover:bg-indigo-600 transition text-white font-semibold"
-        >
-          Play Preview
-        </button>
-      ) : !audioUrl ? (
-        <p className="mt-4 text-gray-200">Loading audio...</p>
-      ) : (
-        <audio controls autoPlay className="mt-6 w-full max-w-md">
-          <source src={audioUrl} type="audio/mpeg" />
-          Your browser does not support the audio element.
-        </audio>
-      )}
-    </main>
+        <Image
+          src={track.album.images[0]?.url}
+          alt={track.name}
+          width={400}
+          height={400}
+          className="rounded-xl mb-6"
+        />
+
+        {!videoId ? (
+          <button
+            onClick={searchYoutube}
+            className="px-6 py-2 rounded-full bg-indigo-500 hover:bg-indigo-600 transition text-white font-semibold"
+          >
+            Play Preview
+          </button>
+        ) : !audioUrl ? (
+          <p className="mt-4 text-gray-200">Loading audio...</p>
+        ) : (
+          <audio controls autoPlay className="mt-6 w-full max-w-md">
+            <source src={audioUrl} type="audio/mpeg" />
+            Your browser does not support the audio element.
+          </audio>
+        )}
+      </main>
+    </div>
   );
 }
