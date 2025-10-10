@@ -1,23 +1,24 @@
 "use client";
 
-import Sidebar from "@/components/Sidebar";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import Section from "@/components/Section";
 import { Track } from "@/types/type";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import Sidebar from "@/components/Sidebar";
 
 export default function Home() {
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
 
-  // Debounce search input
   useEffect(() => {
     const handler = setTimeout(() => setDebounced(q), 600);
     return () => clearTimeout(handler);
   }, [q]);
 
-  // Search query
   const { data: searchData, isLoading: isSearching } = useQuery({
     queryKey: ["tracks", debounced],
     queryFn: async () => {
@@ -34,10 +35,11 @@ export default function Home() {
   const { data: defaultData, isLoading: isDefaultLoading } = useQuery({
     queryKey: ["default-tracks"],
     queryFn: async () => {
-      // You can make multiple API calls here or a single one
-      const newArrivalsRes = await fetch("/api/search?q=new");
-      const recommendedRes = await fetch("/api/search?q=pop");
-      const recentRes = await fetch("/api/search?q=rock");
+      const [newArrivalsRes, recommendedRes, recentRes] = await Promise.all([
+        fetch("/api/search?q=new"),
+        fetch("/api/search?q=pop"),
+        fetch("/api/search?q=rock"),
+      ]);
 
       const [newArrivals, recommended, recent] = await Promise.all([
         newArrivalsRes.json(),
@@ -55,38 +57,53 @@ export default function Home() {
 
   return (
     <main className="flex bg-neutral-950 text-white min-h-screen">
-      {/* <Sidebar /> */}
-
+      <Sidebar />
       <div className="flex-1 ml-60 p-8 pb-20 overflow-y-auto no-scrollbar">
         <div className="mb-8 flex justify-between items-center sticky top-0 z-10 bg-neutral-950 pb-4">
-          <div className="flex items-center gap-3">
-            <button className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-800 hover:bg-neutral-700 transition">
-              <span className="text-lg font-bold text-white">‹</span>
-            </button>
-            <button className="w-8 h-8 flex items-center justify-center rounded-full bg-neutral-800 hover:bg-neutral-700 transition">
-              <span className="text-lg font-bold text-white">›</span>
-            </button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="icon"
+              variant="secondary"
+              className="bg-neutral-800 hover:bg-neutral-700 text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant="secondary"
+              className="bg-neutral-800 hover:bg-neutral-700 text-white"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </div>
 
           <Input
             type="text"
-            placeholder="Search..."
+            placeholder="Search songs..."
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="bg-neutral-800 text-white w-64"
+            className="bg-neutral-800 text-white border-none w-64 focus:ring-1 focus:ring-neutral-600"
           />
         </div>
 
         {debounced ? (
           isSearching ? (
-            <p className="text-gray-400">Loading songs...</p>
+            <div className="space-y-4">
+              <Skeleton className="h-6 w-1/3 bg-neutral-800" />
+              <Skeleton className="h-32 w-full bg-neutral-800" />
+              <Skeleton className="h-32 w-full bg-neutral-800" />
+            </div>
           ) : searchTracks.length > 0 ? (
             <Section title="Search Results" tracks={searchTracks} />
           ) : (
-            <p className="text-gray-400">No results found.</p>
+            <p className="text-gray-400 text-sm">No results found.</p>
           )
         ) : isDefaultLoading ? (
-          <p className="text-gray-400">Loading sections...</p>
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-1/3 bg-neutral-800" />
+            <Skeleton className="h-32 w-full bg-neutral-800" />
+            <Skeleton className="h-32 w-full bg-neutral-800" />
+          </div>
         ) : (
           <>
             <Section
@@ -101,8 +118,6 @@ export default function Home() {
           </>
         )}
       </div>
-
-      {/* <PlayerBar /> */}
     </main>
   );
 }

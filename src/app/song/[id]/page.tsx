@@ -1,69 +1,81 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
-import { Track } from "@/types/type"; // make sure this points to your Sidebar component
-
+import { Track } from "@/types/type";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export default function SongPage() {
   const params = useParams();
   const id = params?.id;
 
-  const [track, setTrack] = useState<Track | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [videoId, setVideoId] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchTrack = async () => {
-      try {
-        if (!id) return;
-        const baseUrl =
-          process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
-        const res = await fetch(`${baseUrl}/api/track?id=${id}`);
-        if (!res.ok) throw new Error("Failed to fetch track");
-        const data: { track: Track } = await res.json();
-        setTrack(data.track);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchTrack();
-  }, [id]);
+  // useEffect(() => {
+  //   const fetchTrack = async () => {
+  //     try {
+  //       if (!id) return;
+  //       const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "";
+  //       const res = await fetch(`${baseUrl}/api/track?id=${id}`);
+  //       if (!res.ok) throw new Error("Failed to fetch track");
+  //       const data: { track: Track } = await res.json();
+  //       setTrack(data.track);
+  //     } catch (err) {
+  //       console.error(err);
+  //     } finally {
+  //       setIsLoading(false);
+  //     }
+  //   };
+  //   fetchTrack();
+  // }, [id]);
+
+  const { data: track, isLoading } = useQuery({
+    queryKey: ["track", id],
+    queryFn: async (): Promise<Track> => {
+      if (!id) throw new Error("Track ID is missing");
+      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "";
+      const res = await fetch(`${baseUrl}/api/track?id=${id}`);
+      if (!res.ok) throw new Error("Failed to fetch track");
+      const data: { track: Track } = await res.json();
+      return data.track;
+    },
+    enabled: !!id,
+  });
 
   const searchYoutube = async () => {
     if (!track) return;
 
     const query = `${track.name} ${track.artists[0]?.name}`;
-    const apiKey = process.env.NEXT_PUBLIC_YOUTUBE_API_KEY;
 
     try {
-      const ytRes = await fetch(
-        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&q=${encodeURIComponent(
-          query
-        )}&key=${apiKey}`
-      );
-      const ytData = await ytRes.json();
-      const foundId = ytData.items?.[0]?.id?.videoId;
-      if (!foundId) return alert("No YouTube video found");
-      setVideoId(foundId);
+      const res = await fetch(`/api/server/youtube`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
 
-      const backendUrl =
-        process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000";
-      const audioResp = await fetch(`${backendUrl}/api/download`, {
+      const data: { videoId?: string; error?: string } = await res.json();
+
+      if (!data.videoId) return alert(data.error || "No YouTube video found");
+      setVideoId(data.videoId);
+
+      const audioResp = await fetch(`/api/server/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          videoUrl: `https://www.youtube.com/watch?v=${foundId}`,
+          videoUrl: `https://www.youtube.com/watch?v=${data.videoId}`,
         }),
       });
-      const audioData = await audioResp.json();
-      if (!audioData.audioPath) throw new Error("Audio not available");
-      setAudioUrl(`${backendUrl}${audioData.audioPath}`);
+
+      const audioData: { audioPath?: string; error?: string } =
+        await audioResp.json();
+      if (!audioData.audioPath)
+        throw new Error(audioData.error || "Audio not available");
+
+      setAudioUrl(audioData.audioPath);
     } catch (err) {
       console.error("Error fetching audio:", err);
       alert("Something went wrong!");
@@ -77,10 +89,8 @@ export default function SongPage() {
 
   return (
     <div className="flex min-h-screen bg-black text-white">
-      {/* Sidebar */}
-      {/* <Sidebar /> */}
+      <Sidebar />
 
-      {/* Main Content */}
       <main className="flex-1 flex flex-col items-center py-10">
         <h1 className="text-4xl font-bold mb-4">{track.name}</h1>
         <p className="text-lg text-gray-200 mb-4">

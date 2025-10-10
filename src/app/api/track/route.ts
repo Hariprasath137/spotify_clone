@@ -1,6 +1,6 @@
+import { getAccess } from "@/lib/spotify";
 import { Track } from "@/types/type";
 import { NextResponse } from "next/server";
-import { getAccess } from "../search/route";
 
 interface list {
   id: string;
