@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs/promises";
+import type { NextRequest } from "next/server";
 
 const OUTPUT_DIR = path.resolve(process.cwd(), "audios");
 
-interface Params {
-  fname: string;
-}
-
-export async function GET(_req: Request, { params }: { params: Params }) {
-  const { fname } = params; // no need to await
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ fname: string }> }
+) {
+  const { fname } = await context.params;
   const full = path.join(OUTPUT_DIR, fname);
 
   try {
@@ -23,7 +23,6 @@ export async function GET(_req: Request, { params }: { params: Params }) {
       },
     });
   } catch (_err) {
-    // prefix _ to ignore ESLint warning
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 }
