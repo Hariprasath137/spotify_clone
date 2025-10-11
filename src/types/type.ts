@@ -1,26 +1,8 @@
-// types.ts
-
-export interface SpotifyImage {
-  url: string;
-  height: number;
-  width: number;
-}
-
-export interface SpotifyArtist {
+export interface Track {
   id: string;
   name: string;
-}
-
-export interface SpotifyAlbum {
-  id: string;
-  name: string;
-  images: SpotifyImage[];
-}
-
-export interface SpotifyTrack {
-  id: string;
-  name: string;
-  album: SpotifyAlbum;
-  artists: SpotifyArtist[];
-  preview_url: string | null;
+  artists: { name: string }[];
+  album: { name: string; images: { url: string }[] };
+  preview_url?: string;
+  external_urls: { spotify: string };
 }

@@ -1,5 +1,6 @@
 import { getAccess } from "@/lib/spotify";
 import { Track } from "@/types/type";
+import axios from "axios";
 import { NextResponse } from "next/server";
 
 // let cache: { token: string; expires: number } | null = null;
@@ -48,7 +49,7 @@ export async function GET(req: Request) {
   try {
     const token = await getAccess();
     console.log(token);
-    const searchRes = await fetch(
+    const searchRes = await axios.get(
       `https://api.spotify.com/v1/search?${new URLSearchParams({
         q,
         type: "track",
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
       })}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
-    const json = await searchRes.json();
+    const json = await searchRes.data;
     const tracks: Track[] = (json.tracks?.items || []).map((h: list) => ({
       id: h.id,
       name: h.name,
