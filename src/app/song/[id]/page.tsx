@@ -113,7 +113,9 @@ export default function SongPage() {
             Play Preview
           </button>
         ) : !audioUrl ? (
-          <p className="mt-4 text-gray-200">Loading audio...</p>
+          <div className="mt-6 flex items-center justify-center">
+            <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+          </div>
         ) : (
           <audio controls autoPlay className="mt-6 w-full max-w-md">
             <source src={audioUrl} type="audio/mpeg" />
