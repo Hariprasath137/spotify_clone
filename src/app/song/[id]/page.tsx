@@ -89,7 +89,7 @@ export default function SongPage() {
     return <p className="text-white text-center mt-10">Track not found</p>;
 
   return (
-    <div className="flex min-h-screen bg-black text-white">
+    <div className="flex min-h-screen text-white">
       <Sidebar />
 
       <main className="flex-1 flex flex-col items-center py-10">

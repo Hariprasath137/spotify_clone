@@ -56,7 +56,7 @@ export default function Home() {
   });
 
   return (
-    <main className="flex bg-neutral-950 text-white min-h-screen">
+    <main className="flex  text-white min-h-screen">
       <Sidebar />
       <div className="flex-1 ml-60 p-8 pb-20 overflow-y-auto no-scrollbar">
         <div className="mb-8 flex justify-between items-center sticky top-0 z-10 bg-neutral-950 pb-4">
