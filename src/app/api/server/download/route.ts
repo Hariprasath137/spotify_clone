@@ -97,6 +97,8 @@ export async function POST(req: Request) {
 
     const proc = spawn(YTDLP_PATH, [
       "--no-playlist",
+      "--no-warnings",
+      "--ignore-errors",
       "--extract-audio",
       "--audio-format",
       "mp3",
@@ -106,7 +108,10 @@ export async function POST(req: Request) {
     ]);
 
     let stderr = "";
-    proc.stderr.on("data", (data) => (stderr += data.toString()));
+    proc.stderr.on("data", (data) => {
+      console.log("yt-dlp stderr:", data.toString());
+      stderr += data.toString();
+    });
 
     await new Promise<void>((resolve, reject) => {
       proc.on("close", (code) => {
