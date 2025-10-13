@@ -71,14 +71,80 @@
 //   }
 // }
 
+// import { NextResponse } from "next/server";
+// import { spawn } from "child_process";
+// import crypto from "crypto";
+// import path from "path";
+// import fs from "fs/promises";
+
+// const OUTPUT_DIR = "/tmp";
+// const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
+
+// export async function POST(req: Request) {
+//   try {
+//     const { videoUrl } = await req.json();
+//     if (!videoUrl) {
+//       return NextResponse.json({ error: "Missing videoUrl" }, { status: 400 });
+//     }
+
+//     await fs.mkdir(OUTPUT_DIR, { recursive: true });
+
+//     const id = crypto.randomUUID();
+//     const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
+
+//     console.log("Downloading:", videoUrl);
+
+//     const proc = spawn(YTDLP_PATH, [
+//       "--no-playlist",
+//       "--extract-audio",
+//       "--audio-format",
+//       "mp3",
+//       "-o",
+//       outFile,
+//       videoUrl,
+//     ]);
+
+//     let stderr = "";
+//     proc.stderr.on("data", (data) => {
+//       const msg = data.toString();
+//       stderr += msg;
+//       console.log("yt-dlp:", msg);
+//     });
+
+//     await new Promise<void>((resolve, reject) => {
+//       proc.on("close", (code) => {
+//         if (code === 0) resolve();
+//         else reject(new Error(stderr));
+//       });
+//     });
+
+//     const fileBuffer = await fs.readFile(outFile);
+//     const uint8Array = new Uint8Array(fileBuffer);
+
+//     return new NextResponse(uint8Array, {
+//       headers: {
+//         "Content-Type": "audio/mpeg",
+//         "Content-Disposition": `inline; filename="${id}.mp3"`,
+//       },
+//     });
+//   } catch (err) {
+//     console.error("yt-dlp failed:", err);
+//     return NextResponse.json(
+//       { error: "Conversion failed", details: (err as Error).message },
+//       { status: 500 }
+//     );
+//   }
+// }
+
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
-import crypto from "crypto";
 import path from "path";
-import fs from "fs/promises";
+import fs from "fs";
+import crypto from "crypto";
 
-const OUTPUT_DIR = "/tmp";
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
+const FFMPEG_PATH = path.join(process.cwd(), "src/bin/ffmpeg");
+const TMP_DIR = "/tmp"; // Serverless temp folder
 
 export async function POST(req: Request) {
   try {
@@ -87,18 +153,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing videoUrl" }, { status: 400 });
     }
 
-    await fs.mkdir(OUTPUT_DIR, { recursive: true });
+    if (!fs.existsSync(YTDLP_PATH) || !fs.existsSync(FFMPEG_PATH)) {
+      return NextResponse.json(
+        { error: "yt-dlp or FFmpeg binary missing" },
+        { status: 500 }
+      );
+    }
 
     const id = crypto.randomUUID();
-    const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
-
+    const outFile = path.join(TMP_DIR, `${id}.mp3`);
     console.log("Downloading:", videoUrl);
 
     const proc = spawn(YTDLP_PATH, [
-      "--no-playlist",
+      "-f",
+      "bestaudio",
       "--extract-audio",
       "--audio-format",
       "mp3",
+      "--ffmpeg-location",
+      FFMPEG_PATH,
       "-o",
       outFile,
       videoUrl,
@@ -118,7 +191,7 @@ export async function POST(req: Request) {
       });
     });
 
-    const fileBuffer = await fs.readFile(outFile);
+    const fileBuffer = await fs.promises.readFile(outFile);
     const uint8Array = new Uint8Array(fileBuffer);
 
     return new NextResponse(uint8Array, {
