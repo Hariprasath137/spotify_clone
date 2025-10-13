@@ -75,28 +75,26 @@ import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import crypto from "crypto";
 import path from "path";
-import fs from "fs";
+import fs from "fs/promises";
 
+const OUTPUT_DIR = "/tmp";
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
 
 export async function POST(req: Request) {
   try {
     const { videoUrl } = await req.json();
-    if (!videoUrl)
+    if (!videoUrl) {
       return NextResponse.json({ error: "Missing videoUrl" }, { status: 400 });
+    }
 
-    if (!fs.existsSync(YTDLP_PATH))
-      return NextResponse.json(
-        { error: "yt-dlp binary missing" },
-        { status: 500 }
-      );
+    await fs.mkdir(OUTPUT_DIR, { recursive: true });
 
-    // Generate unique ID (optional)
     const id = crypto.randomUUID();
+    const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
+
     console.log("Downloading:", videoUrl);
 
     const proc = spawn(YTDLP_PATH, [
-      "--no-playlist",
       "--no-playlist",
       "--no-warnings",
       "--ignore-errors",
@@ -105,7 +103,7 @@ export async function POST(req: Request) {
       "--audio-format",
       "mp3",
       "-o",
-      "-",
+      outFile,
       videoUrl,
     ]);
 
@@ -116,19 +114,17 @@ export async function POST(req: Request) {
       console.log("yt-dlp:", msg);
     });
 
-    const stream = new ReadableStream({
-      start(controller) {
-        proc.stdout.on("data", (chunk) => controller.enqueue(chunk));
-        proc.stdout.on("end", () => controller.close());
-        proc.on("error", (err) => {
-          console.error("yt-dlp error:", err);
-          controller.error(err);
-        });
-      },
+    await new Promise<void>((resolve, reject) => {
+      proc.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(stderr));
+      });
     });
 
-    // Return audio as a stream response
-    return new NextResponse(stream, {
+    const fileBuffer = await fs.readFile(outFile);
+    const uint8Array = new Uint8Array(fileBuffer);
+
+    return new NextResponse(uint8Array, {
       headers: {
         "Content-Type": "audio/mpeg",
         "Content-Disposition": `inline; filename="${id}.mp3"`,
