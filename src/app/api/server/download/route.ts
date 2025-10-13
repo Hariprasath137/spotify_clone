@@ -100,6 +100,7 @@ export async function POST(req: Request) {
     const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
 
     const proc = spawn(YTDLP_PATH, [
+      "--cookies",
       "--extract-audio",
       "--audio-format",
       "mp3",
