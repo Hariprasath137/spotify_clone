@@ -89,6 +89,7 @@ export async function POST(req: Request) {
 
     if (!fs.existsSync(YTDLP_PATH)) {
       console.error("yt-dlp not found at:", YTDLP_PATH);
+
       return NextResponse.json(
         { error: "yt-dlp binary missing" },
         { status: 500 }
@@ -103,6 +104,7 @@ export async function POST(req: Request) {
       "--audio-format",
       "mp3",
       "-o",
+      "--cookies",
       outFile,
       videoUrl,
     ]);
