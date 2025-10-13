@@ -74,30 +74,26 @@
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import path from "path";
-import crypto from "crypto";
 import fs from "fs";
+import crypto from "crypto";
 
-const OUTPUT_DIR = "/tmp";
+const OUTPUT_DIR = "/tmp"; // serverless temp
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
 
 export async function POST(req: Request) {
   try {
     const { videoUrl } = await req.json();
-    if (!videoUrl) {
+    if (!videoUrl)
       return NextResponse.json({ error: "Missing videoUrl" }, { status: 400 });
-    }
 
-    if (!fs.existsSync(YTDLP_PATH)) {
-      console.error("yt-dlp not found at:", YTDLP_PATH);
-
+    if (!fs.existsSync(YTDLP_PATH))
       return NextResponse.json(
         { error: "yt-dlp binary missing" },
         { status: 500 }
       );
-    }
 
     const id = crypto.randomUUID();
-    // const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
+    const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
 
     const proc = spawn(YTDLP_PATH, [
       "--no-playlist",
@@ -105,7 +101,7 @@ export async function POST(req: Request) {
       "--audio-format",
       "mp3",
       "-o",
-      path.join(OUTPUT_DIR, "%(id)s.%(ext)s"),
+      outFile,
       videoUrl,
     ]);
 
@@ -122,8 +118,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ audioPath: `/api/server/audios/${id}.mp3` });
   } catch (err) {
     console.error("yt-dlp failed:", err);
-    console.log("YTDLP_PATH:", YTDLP_PATH);
-
-    return NextResponse.json({ error: "Conversion failed" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Conversion failed", details: (err as Error).message },
+      { status: 500 }
+    );
   }
 }
