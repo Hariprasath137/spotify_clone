@@ -1,6 +1,7 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
+import TrackLoading from "@/components/TrackLoading";
 import { Track } from "@/types/type";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
@@ -83,8 +84,7 @@ export default function SongPage() {
     }
   };
 
-  if (isLoading)
-    return <p className="text-white text-center mt-10">Loading...</p>;
+  if (isLoading) return <TrackLoading />;
   if (!track)
     return <p className="text-white text-center mt-10">Track not found</p>;
 
