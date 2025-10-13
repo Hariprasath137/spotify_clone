@@ -96,9 +96,6 @@ export async function POST(req: Request) {
 
     const proc = spawn(YTDLP_PATH, [
       "--no-playlist",
-      "--no-warnings",
-      "--ignore-errors",
-      "--force-overwrites",
       "--extract-audio",
       "--audio-format",
       "mp3",
