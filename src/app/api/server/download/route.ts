@@ -97,14 +97,15 @@ export async function POST(req: Request) {
     }
 
     const id = crypto.randomUUID();
-    const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
+    // const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
 
     const proc = spawn(YTDLP_PATH, [
+      "--no-playlist",
       "--extract-audio",
       "--audio-format",
       "mp3",
       "-o",
-      outFile,
+      path.join(OUTPUT_DIR, "%(id)s.%(ext)s"),
       videoUrl,
     ]);
 
