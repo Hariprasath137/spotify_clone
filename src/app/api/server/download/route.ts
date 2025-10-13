@@ -79,6 +79,7 @@ import fs from "fs";
 
 const OUTPUT_DIR = "/tmp";
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
+const COOKIES_PATH = path.join(process.cwd(), "src/bin/cookies.txt");
 
 export async function POST(req: Request) {
   try {
@@ -101,6 +102,7 @@ export async function POST(req: Request) {
 
     const proc = spawn(YTDLP_PATH, [
       "--cookies",
+      COOKIES_PATH,
       "--extract-audio",
       "--audio-format",
       "mp3",
