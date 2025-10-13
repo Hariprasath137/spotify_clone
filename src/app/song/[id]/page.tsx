@@ -59,7 +59,11 @@ export default function SongPage() {
 
       const data: { videoId?: string; error?: string } = await res.json();
 
-      if (!data.videoId) return alert(data.error || "No YouTube video found");
+      if (!data.videoId) {
+        alert(data.error || "No YouTube video found");
+        return;
+      }
+
       setVideoId(data.videoId);
 
       const audioResp = await fetch(`/api/server/download`, {
@@ -70,12 +74,19 @@ export default function SongPage() {
         }),
       });
 
-      const audioData: { audioPath?: string; error?: string } =
-        await audioResp.json();
-      if (!audioData.audioPath)
-        throw new Error(audioData.error || "Audio not available");
+      if (!audioResp.ok) {
+        const err = await audioResp.text();
+        console.error("Download error:", err);
+        alert("Audio download failed!");
+        return;
+      }
 
-      setAudioUrl(audioData.audioPath);
+      // 3️⃣ Convert stream to Blob, then to Object URL
+      const blob = await audioResp.blob();
+      const audioBlobUrl = URL.createObjectURL(blob);
+
+      // 4️⃣ Set it to state so <audio> can play it
+      setAudioUrl(audioBlobUrl);
     } catch (err) {
       console.error("Error fetching audio:", err);
       alert("Something went wrong!");

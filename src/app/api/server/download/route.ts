@@ -95,16 +95,17 @@ export async function POST(req: Request) {
     const id = crypto.randomUUID();
     console.log("Downloading:", videoUrl);
 
-    // Run yt-dlp and stream audio output directly
     const proc = spawn(YTDLP_PATH, [
+      "--no-playlist",
       "--no-playlist",
       "--no-warnings",
       "--ignore-errors",
+      "--force-overwrites",
       "--extract-audio",
       "--audio-format",
       "mp3",
       "-o",
-      "-", // send to stdout instead of file
+      "-",
       videoUrl,
     ]);
 
