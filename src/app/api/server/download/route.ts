@@ -104,7 +104,6 @@ export async function POST(req: Request) {
       "--audio-format",
       "mp3",
       "-o",
-      "--cookies",
       outFile,
       videoUrl,
     ]);
