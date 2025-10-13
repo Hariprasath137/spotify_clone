@@ -75,8 +75,9 @@ import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import path from "path";
 import crypto from "crypto";
+import fs from "fs";
 
-const OUTPUT_DIR = "/tmp"; // writable on Vercel
+const OUTPUT_DIR = "/tmp";
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
 
 export async function POST(req: Request) {
@@ -84,6 +85,14 @@ export async function POST(req: Request) {
     const { videoUrl } = await req.json();
     if (!videoUrl) {
       return NextResponse.json({ error: "Missing videoUrl" }, { status: 400 });
+    }
+
+    if (!fs.existsSync(YTDLP_PATH)) {
+      console.error("yt-dlp not found at:", YTDLP_PATH);
+      return NextResponse.json(
+        { error: "yt-dlp binary missing" },
+        { status: 500 }
+      );
     }
 
     const id = crypto.randomUUID();
@@ -111,6 +120,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ audioPath: `/api/server/audios/${id}.mp3` });
   } catch (err) {
     console.error("yt-dlp failed:", err);
+    console.log("YTDLP_PATH:", YTDLP_PATH);
+
     return NextResponse.json({ error: "Conversion failed" }, { status: 500 });
   }
 }
