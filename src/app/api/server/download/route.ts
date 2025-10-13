@@ -73,11 +73,10 @@
 
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
+import crypto from "crypto";
 import path from "path";
 import fs from "fs";
-import crypto from "crypto";
 
-const OUTPUT_DIR = "/tmp"; // serverless temp
 const YTDLP_PATH = path.join(process.cwd(), "src/bin/yt-dlp");
 
 export async function POST(req: Request) {
@@ -92,9 +91,11 @@ export async function POST(req: Request) {
         { status: 500 }
       );
 
+    // Generate unique ID (optional)
     const id = crypto.randomUUID();
-    const outFile = path.join(OUTPUT_DIR, `${id}.mp3`);
+    console.log("Downloading:", videoUrl);
 
+    // Run yt-dlp and stream audio output directly
     const proc = spawn(YTDLP_PATH, [
       "--no-playlist",
       "--no-warnings",
@@ -103,24 +104,35 @@ export async function POST(req: Request) {
       "--audio-format",
       "mp3",
       "-o",
-      outFile,
+      "-", // send to stdout instead of file
       videoUrl,
     ]);
 
     let stderr = "";
     proc.stderr.on("data", (data) => {
-      console.log("yt-dlp stderr:", data.toString());
-      stderr += data.toString();
+      const msg = data.toString();
+      stderr += msg;
+      console.log("yt-dlp:", msg);
     });
 
-    await new Promise<void>((resolve, reject) => {
-      proc.on("close", (code) => {
-        if (code === 0) resolve();
-        else reject(new Error(stderr));
-      });
+    const stream = new ReadableStream({
+      start(controller) {
+        proc.stdout.on("data", (chunk) => controller.enqueue(chunk));
+        proc.stdout.on("end", () => controller.close());
+        proc.on("error", (err) => {
+          console.error("yt-dlp error:", err);
+          controller.error(err);
+        });
+      },
     });
 
-    return NextResponse.json({ audioPath: `/api/server/audios/${id}.mp3` });
+    // Return audio as a stream response
+    return new NextResponse(stream, {
+      headers: {
+        "Content-Type": "audio/mpeg",
+        "Content-Disposition": `inline; filename="${id}.mp3"`,
+      },
+    });
   } catch (err) {
     console.error("yt-dlp failed:", err);
     return NextResponse.json(
