@@ -170,6 +170,8 @@ export async function POST(req: Request) {
       "--extract-audio",
       "--audio-format",
       "mp3",
+      "--cookies",
+      path.join(process.cwd(), "src/bin/cookies.txt"),
       "--ffmpeg-location",
       FFMPEG_PATH,
       "-o",
