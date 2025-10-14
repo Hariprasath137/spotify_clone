@@ -11,6 +11,7 @@ import { useState } from "react";
 export default function SongPage() {
   const params = useParams();
   const id = params?.id;
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3001";
 
   const [videoId, setVideoId] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export default function SongPage() {
     queryKey: ["track", id],
     queryFn: async (): Promise<Track> => {
       if (!id) throw new Error("Track ID is missing");
+
       const res = await fetch(`/api/track?id=${id}`);
 
       if (!res.ok) throw new Error("Failed to fetch track");
@@ -52,7 +54,7 @@ export default function SongPage() {
     const query = `${track.name} ${track.artists[0]?.name}`;
 
     try {
-      const res = await fetch(`/api/server/youtube`, {
+      const res = await fetch(`${baseUrl}/server/youtube`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query }),
@@ -63,16 +65,14 @@ export default function SongPage() {
       if (!data.videoId) return alert(data.error || "No YouTube video found");
       setVideoId(data.videoId);
 
-      const audioResp = await fetch(`/api/server/download`, {
+      const audioResp = await fetch(`${baseUrl}/server/download`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           videoUrl: `https://www.youtube.com/watch?v=${data.videoId}`,
         }),
       });
-
-      // const blob = await audioResp.blob();
-      // setAudioUrl(URL.createObjectURL(blob));
+      console.log("baseUrl:", baseUrl);
 
       const blob = await audioResp.blob();
       const audioBlobUrl = URL.createObjectURL(blob);
