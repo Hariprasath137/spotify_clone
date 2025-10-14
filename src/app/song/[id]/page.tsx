@@ -37,8 +37,8 @@ export default function SongPage() {
     queryKey: ["track", id],
     queryFn: async (): Promise<Track> => {
       if (!id) throw new Error("Track ID is missing");
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "";
-      const res = await fetch(`${baseUrl}/api/track?id=${id}`);
+      const res = await fetch(`/api/track?id=${id}`);
+
       if (!res.ok) throw new Error("Failed to fetch track");
       const data: { track: Track } = await res.json();
       return data.track;
